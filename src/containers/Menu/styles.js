@@ -1,5 +1,5 @@
 import styled from 'styled-components';
-import BannerMenu from '../../assets/gpu-menu.png';
+import BannerMenu from '../../assets/placa_de_video_960.svg';
 import BackgroundGamer from '../../assets/background_441450_purple_lines.png';
 import { Link } from 'react-router-dom';
 
@@ -26,25 +26,8 @@ export const Banner = styled.div`
  background-color: #1f1f1f;
  background-position: center;
  background-size: cover;
+ margin-bottom: 50px;
 
-  h1{
-    font-family: 'Road Rage', sans-serif;
-    font-size: 50px;
-    line-height: 60px;
-    position: absolute;
-    color: #fff;
-
-   right: 20%;
-   top: 30%
-
-   span{
-    display: block;
-    color: #fff;
-    font-size: 20px;
-   }
-     
-    
-  }
 
 `;
 
