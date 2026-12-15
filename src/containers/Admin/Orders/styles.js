@@ -1,5 +1,5 @@
 import styled from "styled-components";
-import Select from "react-Select";
+import Select from "react-select";
 
 export const ProductImage = styled.img`
    height: 80px;
