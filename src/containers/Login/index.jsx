@@ -60,10 +60,7 @@ export function Login() {
         putUserData(userData);
 
         toast.success('Seja Bem-Vindo(a)');
-        setTimeout(
-          () => (userData?.admin ? navigate('/admin/pedidos') : navigate('/home')),
-          2000,
-        );
+        setTimeout(() => navigate('/home'), 2000);
       } else if (response.status === 401 || response.status === 409) {
         toast.error('Email ou Senha incorretos');
       } else {

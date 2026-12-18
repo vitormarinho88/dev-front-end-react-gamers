@@ -1,23 +1,14 @@
-import { Outlet, Navigate } from 'react-router-dom';
-import { SideNavAdmin } from '../../components/SideNavAdmin';
-import { Container } from './styles.js';
-
+import { Navigate } from 'react-router-dom';
+import { useUser } from '../../hooks/useUser.js';
 
 export function AdminLayout() {
-  const { admin: isAdmin } = JSON.parse(
-    localStorage.getItem('devgamers:userData'),
-  );
+  const { userInfo } = useUser();
 
-  return isAdmin ? (
-    <Container>
-      <SideNavAdmin />
-      <main>
-        <section>
-          <Outlet />
-        </section>
-      </main>
-    </Container>
-  ) : (
-    <Navigate to="/login" />
-  );
+  if (!userInfo?.token) {
+    return <Navigate to="/login" replace />;
+  }
+
+  // There is no API endpoint available to verify current admin permissions.
+  // Fail closed until the backend exposes an authoritative permission check.
+  return <Navigate to="/home" replace />;
 }
