@@ -16,11 +16,9 @@ import {
   Link,
 } from './styles.js';
 
-import { api } from '../../services/api.js';
-
 export function Login() {
   const navigate = useNavigate();
-  const { putUserData } = useUser();
+  const { login, status } = useUser();
 
   const schema = yup
     .object({
@@ -38,36 +36,19 @@ export function Login() {
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm({
     resolver: yupResolver(schema),
   });
 
- 
-
   const onSubmit = async (data) => {
     try {
-      const response = await api.post(
-        '/sessions',
-        { email: data.email, password: data.password },
-        { validateStatus: () => true },
-      );
-
-      if (response.status === 200 || response.status === 201) {
-        //const { token } = response.data;
-        //localStorage.setItem('token', token);
-        const userData = response.data;
-        putUserData(userData);
-
+      if (await login(data)) {
         toast.success('Seja Bem-Vindo(a)');
-        setTimeout(() => navigate('/home'), 2000);
-      } else if (response.status === 401 || response.status === 409) {
-        toast.error('Email ou Senha incorretos');
-      } else {
-        throw new Error();
+        navigate('/home', { replace: true });
       }
-    } catch {
-      toast.error('Falha no Sistema! Tente Novamente');
+    } catch (error) {
+      toast.error(error.message);
     }
   };
 
@@ -82,6 +63,14 @@ export function Login() {
           <br />
           Acesse com seu <span>Login e senha</span>
         </Title>
+        {status === 'error' && (
+          <p role="alert">
+            Sessão não confirmada.{' '}
+            <Link to="/home" reloadDocument>
+              Verificar sessão
+            </Link>
+          </p>
+        )}
         <Form onSubmit={handleSubmit(onSubmit)}>
           <InputContainer>
             <label>Email</label>
@@ -93,7 +82,12 @@ export function Login() {
             <input type="password" {...register('password')} />
             <p>{errors?.password?.message}</p>
           </InputContainer>
-          <Button type="submit">🕹️</Button>
+          <Button
+            type="submit"
+            disabled={isSubmitting || status === 'checking'}
+          >
+            🕹️
+          </Button>
         </Form>
         <p>
           Não possui conta? <Link to="/cadastro">Clique aqui.</Link>

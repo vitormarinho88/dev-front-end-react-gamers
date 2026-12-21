@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import {
   PaymentElement,
   useStripe,
@@ -14,6 +14,16 @@ export function CheckoutForm() {
   const { cartProducts, clearCart } = useCart();
   const redirectTimer = useRef(null);
 
+  const mounted = useRef(false);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      clearTimeout(redirectTimer.current);
+    };
+  }, []);
+
   const stripe = useStripe();
   const elements = useElements();
   const navigate = useNavigate();
@@ -21,11 +31,13 @@ export function CheckoutForm() {
     state: { dpmCheckerLink },
   } = useLocation();
   const [message, setMessage] = useState(null);
+  const [paid, setPaid] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    if (isLoading || paid) return;
     if (!stripe || !elements) {
       console.error('Stripe ou Elements com falha, tente novamente');
       return;
@@ -38,10 +50,17 @@ export function CheckoutForm() {
       redirect: 'if_required',
     });
 
+    if (!mounted.current) {
+      toast.warn('Confira o estado do pagamento antes de tentar novamente.');
+      return;
+    }
+
     if (error) {
       setMessage(error.message);
       toast.error(error.message);
     } else if (paymentIntent && paymentIntent.status === 'succeeded') {
+      setPaid(true);
+      setIsLoading(false);
       try {
         const products = cartProducts.map((product) => ({
           id: product.id,
@@ -49,32 +68,25 @@ export function CheckoutForm() {
           price: product.price,
         }));
 
-        const { status } = await api.post(
-          '/order',
-          { products },
-          { validateStatus: () => true },
-        );
-
-        if (status === 200 || status === 201) {
-          redirectTimer.current = setTimeout(() => {
-            navigate(
-              `/complete?payment_intent_client_secret=${paymentIntent.client_secret}`,
-            );
-          }, 2000);
-          clearCart();
-          toast.success('Pedido realizado com sucesso!');
-          return;
+        const { status } = await api.post('/order', { products });
+        if (status !== 200 && status !== 201) {
+          throw new Error('Pedido não confirmado.');
         }
-
-        if (status === 409) {
-          toast.error('Falha ao realizar seu pedido');
-        } else {
-          throw new Error(`Status inesperado ao criar pedido: ${status}`);
-        }
-      } catch (error) {
-        console.error(error);
-        toast.error('Falha no sistema! Tente novamente');
+        if (!mounted.current) return;
+        redirectTimer.current = setTimeout(() => {
+          navigate(
+            `/complete?payment_intent_client_secret=${paymentIntent.client_secret}`,
+          );
+        }, 2000);
+        clearCart();
+        toast.success('Pedido realizado com sucesso!');
+      } catch {
+        const warning =
+          'Pagamento aprovado. Confira o pedido com a loja antes de pagar novamente.';
+        setMessage(warning);
+        toast.error(warning, { autoClose: false });
       }
+      return;
     } else {
       navigate(
         `/complete?payment_intent_client_secret=${paymentIntent.client_secret}`,
@@ -93,13 +105,15 @@ export function CheckoutForm() {
       <form id="payment-form" onSubmit={handleSubmit}>
         <PaymentElement id="payment-element" options={paymentElementOptions} />
         <button
-          disabled={isLoading || !stripe || !elements}
+          disabled={paid || isLoading || !stripe || !elements}
           id="submit"
           className="button"
         >
           <span id="button-text">
             {isLoading ? (
               <div className="spinner" id="spinner"></div>
+            ) : paid ? (
+              'Pagamento aprovado'
             ) : (
               'Pagar agora'
             )}

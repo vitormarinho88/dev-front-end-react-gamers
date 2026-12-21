@@ -1,26 +1,15 @@
-import { useEffect, useState } from 'react';
 import CarouselModule from 'react-multi-carousel';
 import 'react-multi-carousel/lib/styles.css';
 
-import { api } from '../../services/api';
+import { useApiList } from '../../hooks/useApiList.js';
 import { Container, ContainerItems, Title, CategoryButton } from './styles.js';
 import { useNavigate } from 'react-router-dom';
 
 const Carousel = CarouselModule.default ?? CarouselModule;
 
 export function CategoriesCarousel() {
-  const [categories, setCategories] = useState([]);
+  const [categories] = useApiList('/categories');
   const navigate = useNavigate();
-
-  useEffect(() => {
-    async function loadCategories() {
-      const { data } = await api.get('/categories');
-
-      setCategories(data);
-    }
-
-    loadCategories();
-  }, []);
 
   const responsive = {
     superLargeDesktop: {

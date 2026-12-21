@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
-import { api } from '../../services/api.js';
+import { useApiList } from '../../hooks/useApiList.js';
 import {
   Container,
   Banner,
@@ -14,8 +14,13 @@ import { ReturnButton } from '../../components/ReturnButton';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 export function Menu() {
-  const [categories, setCategories] = useState([]);
-  const [products, setProducts] = useState([]);
+  const [categoryList] = useApiList('/categories');
+  const categories = [{ id: 0, name: 'Todas' }, ...categoryList];
+  const [productList] = useApiList('/products');
+  const products = productList.map((product) => ({
+    currencyValue: formatPrice(product.price),
+    ...product,
+  }));
 
   const navigate = useNavigate();
 
@@ -33,30 +38,6 @@ export function Menu() {
     return 0;
   });
 
-  useEffect(() => {
-    async function loadCategories() {
-      const { data } = await api.get('/categories');
-
-      const newCategories = [{ id: 0, name: 'Todas' }, ...data];
-
-      setCategories(newCategories);
-    }
-
-    async function loadProducts() {
-      const { data } = await api.get('/products');
-
-      const newProducts = data.map((product) => ({
-        currencyValue: formatPrice(product.price),
-        ...product,
-      }));
-
-      setProducts(newProducts);
-    }
-
-    loadCategories();
-    loadProducts();
-  }, []);
-
   const filtered =
     activeCategory === 0
       ? products
@@ -65,9 +46,7 @@ export function Menu() {
   return (
     <Container>
       <Banner>
-        <h1>
-        
-        </h1>
+        <h1></h1>
         <ReturnButton
           onClick={() => {
             navigate('/home');

@@ -15,10 +15,12 @@ import {
   Link,
 } from './styles.js';
 
+import { useUser } from '../../hooks/useUser.js';
 import { api } from '../../services/api.js';
 
 export function Register() {
   const navigate = useNavigate();
+  const { status: sessionStatus } = useUser();
 
   const schema = yup
     .object({
@@ -41,37 +43,23 @@ export function Register() {
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm({
     resolver: yupResolver(schema),
   });
 
-  const onSubmit = async (data) => {
+  const onSubmit = async ({ name, email, password }) => {
     try {
-      const { status } = await api.post(
-        '/users',
-        {
-          name: data.name,
-          email: data.email, ///body da requisição
-          password: data.password,
-        },
-        {
-          validateStatus: () => true, ////Axios, considere qualquer status HTTP como uma resposta válida.Por padrão, o Axios considera alguns códigos HTTP como erro.
-        },
-      );
-
-      if (status === 200 || status === 201) {
-        setTimeout(() => {
-          navigate('/login');
-        }, 2000);
-        toast.success('Conta criada com sucesso!');
-      } else if (status === 409) {
+      const { status } = await api.post('/users', { name, email, password });
+      if (status !== 201) throw new Error('Cadastro não confirmado.');
+      toast.success('Conta criada com sucesso!');
+      navigate('/login');
+    } catch ({ response }) {
+      if (response?.status === 400 && response.data?.message) {
         toast.error('Email ja cadastrado! Faça o login para continuar');
       } else {
-        throw new Error();
+        toast.error('Não foi possível criar a conta.');
       }
-    } catch {
-      toast.error('Falha no Sistema! Tente Novamente');
     }
   };
 
@@ -103,7 +91,12 @@ export function Register() {
             <input type="password" {...register('confirmPassword')} />
             <p>{errors?.confirmPassword?.message}</p>
           </InputContainer>
-          <Button type="submit">Criar Conta</Button>
+          <Button
+            type="submit"
+            disabled={isSubmitting || sessionStatus === 'checking'}
+          >
+            Criar Conta
+          </Button>
         </Form>
         <p>
           Já possui conta? <Link to="/login">Clique aqui.</Link>

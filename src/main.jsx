@@ -14,15 +14,15 @@ import { standardTheme } from './styles/themes/standard.js';
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ThemeProvider theme={standardTheme}>
-      <AppProvider>
-        <Elements stripe={stripePromise}>
-          <BrowserRouter >
+      <BrowserRouter>
+        <AppProvider>
+          <Elements stripe={stripePromise}>
             <Router />
-          </BrowserRouter >
-        </Elements>
-        <GlobalStyles />
-        <ToastContainer autoClose={2000} theme="dark" />
-      </AppProvider>
+          </Elements>
+          <GlobalStyles />
+          <ToastContainer autoClose={2000} theme="dark" />
+        </AppProvider>
+      </BrowserRouter>
     </ThemeProvider>
   </StrictMode>,
 );

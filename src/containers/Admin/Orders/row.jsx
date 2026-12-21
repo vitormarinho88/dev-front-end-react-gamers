@@ -1,3 +1,4 @@
+import { toast } from 'react-toastify';
 import Box from '@mui/material/Box';
 import Collapse from '@mui/material/Collapse';
 import IconButton from '@mui/material/IconButton';
@@ -16,11 +17,9 @@ import { ProductImage, SelectStatus } from './styles.js';
 import { orderStatusOptions } from './orderStatus.js';
 import { api } from '../../../services/api.js';
 
-export function Row( {row, orders, setOrders}) {
+export function Row({ row, orders, setOrders }) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-
-
 
   async function newStatusOrder(id, status) {
     try {
@@ -32,8 +31,8 @@ export function Row( {row, orders, setOrders}) {
       );
 
       setOrders(newOrders);
-    } catch (err) {
-      console.error(err);
+    } catch {
+      toast.error('Não foi possível atualizar o pedido.');
     } finally {
       setLoading(false);
     }
@@ -62,7 +61,7 @@ export function Row( {row, orders, setOrders}) {
           <SelectStatus
             options={orderStatusOptions.filter((status) => status.id !== 0)}
             placeholder="Status"
-            defaultValue={orderStatusOptions.find(
+            value={orderStatusOptions.find(
               (status) => status.value === row.status || null,
             )}
             onChange={(status) => newStatusOrder(row.orderId, status.value)}

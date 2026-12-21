@@ -3,7 +3,8 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { ImageIcon } from '@phosphor-icons/react';
 import { api } from '../../../services/api.js';
-import { useEffect, useState } from 'react';
+import { useApiList } from '../../../hooks/useApiList.js';
+import { useState } from 'react';
 import {
   Container,
   ContainerCheckBox,
@@ -49,16 +50,8 @@ const schema = yup.object({
 
 export function NewProduct() {
   const [fileName, setFileName] = useState(null);
-  const [categories, setCategories] = useState([]);
+  const [categories] = useApiList('/categories');
   const navigate = useNavigate();
-
-  useEffect(() => {
-    async function loadCategories() {
-      const { data } = await api.get('/categories');
-      setCategories(data);
-    }
-    loadCategories();
-  }, []);
 
   const {
     register,
@@ -90,8 +83,8 @@ export function NewProduct() {
 
       reset();
       setFileName(null);
-    } catch (err) {
-      console.log(err);
+    } catch {
+      return;
     }
 
     setTimeout(() => {
@@ -155,10 +148,7 @@ export function NewProduct() {
 
         <InputGroup>
           <ContainerCheckBox>
-            <input
-              type="CheckBox"
-              {...register('offer')}
-            />
+            <input type="CheckBox" {...register('offer')} />
             <Label>Produto em Oferta ?</Label>
           </ContainerCheckBox>
         </InputGroup>

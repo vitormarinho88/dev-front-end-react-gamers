@@ -6,8 +6,8 @@ import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Paper from '@mui/material/Paper';
-import { useEffect, useMemo, useState } from 'react';
-import { api } from '../../../services/api.js';
+import { useMemo, useState } from 'react';
+import { useApiList } from '../../../hooks/useApiList.js';
 import { orderStatusOptions } from './orderStatus.js';
 import { Filter, FilterOption } from './styles.js';
 
@@ -22,24 +22,16 @@ function createData(order) {
 }
 
 export function Orders() {
-  const [orders, setOrders] = useState([]);
+  const [orders, setOrders] = useApiList('/order');
   const [activeStatus, setActiveStatus] = useState(0); // número, não array
-
-  useEffect(() => {
-    async function loadOrders() {
-      const { data } = await api.get('order');
-      setOrders(data);
-    }
-
-    loadOrders();
-  }, []);
 
   const rows = useMemo(() => {
     const selected = orderStatusOptions.find(
       (item) => item.id === activeStatus,
     );
 
-    const filtered = !selected || selected.id === 0
+    const filtered =
+      !selected || selected.id === 0
         ? orders
         : orders.filter((order) => order.status === selected.value);
 

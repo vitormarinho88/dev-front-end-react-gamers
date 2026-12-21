@@ -3,7 +3,8 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { ImageIcon } from '@phosphor-icons/react';
 import { api } from '../../../services/api.js';
-import { useEffect, useState } from 'react';
+import { useApiList } from '../../../hooks/useApiList.js';
+import { useState } from 'react';
 import {
   Container,
   ContainerCheckBox,
@@ -17,8 +18,7 @@ import {
   ErrorMessage,
 } from './styles.js';
 import { toast } from 'react-toastify';
-import { useLocation, useNavigate } from 'react-router-dom';
-
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 
 const schema = yup.object({
   name: yup.string().required('Digite o nome do produto'),
@@ -33,20 +33,10 @@ const schema = yup.object({
 
 export function EditProduct() {
   const [fileName, setFileName] = useState(null);
-  const [categories, setCategories] = useState([]);
- const navigate = useNavigate();
+  const [categories] = useApiList('/categories');
+  const navigate = useNavigate();
 
-  const {
-    state: { product },
-  } = useLocation();
-
-  useEffect(() => {
-    async function loadCategories() {
-      const { data } = await api.get('/categories');
-      setCategories(data);
-    }
-    loadCategories();
-  }, []);
+  const product = useLocation().state?.product;
 
   const {
     register,
@@ -59,6 +49,7 @@ export function EditProduct() {
 
   const { onChange: onFileChange, ...fileRegister } = register('file');
 
+  if (!product) return <Navigate to="/admin/produtos" replace />;
   const onSubmit = async (data) => {
     const productFormData = new FormData();
 
@@ -68,20 +59,21 @@ export function EditProduct() {
     productFormData.append('file', data.file[0]);
     productFormData.append('offer', data.offer);
 
-    await toast.promise(api.put(`/products/${product.id}`, productFormData), {
-      pending: 'Editando o produto...',
-      success: 'Produto editado com sucesso',
-      error: 'Falha ao editar o produto, tente novamente',
-    });
-  
- 
-     setTimeout(() => {
-        navigate('/admin/produtos');
-     }, 2000);
+    try {
+      await toast.promise(api.put(`/products/${product.id}`, productFormData), {
+        pending: 'Editando o produto...',
+        success: 'Produto editado com sucesso',
+        error: 'Falha ao editar o produto, tente novamente',
+      });
+    } catch {
+      return;
+    }
 
-};
+    setTimeout(() => {
+      navigate('/admin/produtos');
+    }, 2000);
+  };
 
-  
   return (
     <Container>
       <Form onSubmit={handleSubmit(onSubmit)}>

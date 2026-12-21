@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 
@@ -9,58 +9,39 @@ import { api } from '../../services/api.js';
 import { useCart } from '../../hooks/useCart.js';
 import { formatPrice } from '../../utils/formatPrice.js';
 
-
 export function CartResume() {
   const navigate = useNavigate();
-  const { cartProducts, clearCart } = useCart();
-
-   console.log(clearCart);
+  const { cartProducts } = useCart();
 
   const [isSubmitting, setIsSubmitting] = useState(false); //INICIALIZAÇÃO(FALSE)
-  const redirectTimer = useRef(null);
 
   const finalPrice = cartProducts.reduce(
-    (acc, current) => current.price * current.quantity + acc,  ///reduce , reduz os numeros de um array inteiro para um valor 
+    (acc, current) => current.price * current.quantity + acc, ///reduce , reduz os numeros de um array inteiro para um valor
     0,
   );
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    return () => clearTimeout(redirectTimer.current);
-  }, []);
-
   const submitOrder = async () => {
-    if (isSubmitting) return;                                ////Uma ressalva técnica: essa proteção no frontend melhora a experiência, mas não garante que pedidos duplicados sejam impossíveis. O backend também precisa proteger a operação, por exemplo, utilizando uma chave de idempotência ou alguma regra de negócio apropriada.
+    if (isSubmitting) return; ////Uma ressalva técnica: essa proteção no frontend melhora a experiência, mas não garante que pedidos duplicados sejam impossíveis. O backend também precisa proteger a operação, por exemplo, utilizando uma chave de idempotência ou alguma regra de negócio apropriada.
     setIsSubmitting(true);
 
     const products = cartProducts.map((product) => ({
       id: product.id,
       quantity: product.quantity,
-      price: product.price,                            ///map, so preciso de (id , quantity e price)
+      price: product.price, ///map, so preciso de (id , quantity e price)
     }));
 
-
     try {
-     const {data} = await api.post('/create-payment-intent', {products});
-     
+      const { data } = await api.post('/create-payment-intent', { products });
+
       navigate('/checkout', {
         state: data,
       });
-    } catch ( error ) {
-      console.error(error); 
-       toast.error('Erro, tente novamente', {
-          position: 'top-right',
-          autoClose:5000,
-          hideProgressBar: false,
-          closeOnClick: true,
-          pauseOnHover: true,
-          draggable: true,
-          progress: undefined,
-          theme: 'light',
-        });
+    } catch {
+      toast.error(
+        'Não foi possível confirmar a operação. Confira o pagamento antes de tentar novamente.',
+      );
+      setIsSubmitting(false);
     }
-
-    
   };
 
   return (
@@ -83,10 +64,8 @@ export function CartResume() {
   );
 }
 
-
-
 ////Um detalhe de arquitetura: esse cálculo está no frontend
-//  para apresentar o resumo ao usuário. Entretanto, 
-// o backend precisa recalcular o valor utilizando 
-// os preços oficiais do banco de dados. Nunca confie 
+//  para apresentar o resumo ao usuário. Entretanto,
+// o backend precisa recalcular o valor utilizando
+// os preços oficiais do banco de dados. Nunca confie
 // no preço enviado pelo frontend para fechar um pedido.
