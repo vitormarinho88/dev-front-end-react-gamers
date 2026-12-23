@@ -4,6 +4,20 @@
 
 O projeto foi desenvolvido utilizando React, com foco em componentização, reutilização de código, gerenciamento de estados e integração com serviços externos.
 
+## Execução local e autenticação
+
+Use Yarn 1.22.22 e execute `yarn install --frozen-lockfile`. Configure
+`VITE_API_BASE_URL=http://localhost:3001` em `.env.local` conforme
+[`.env.example`](.env.example). Preserve os demais valores locais.
+
+Inicie a API em desenvolvimento com `AUTH_MODE=cookie`, segredos próprios
+do servidor e CORS para `http://localhost:5173`. Execute
+`yarn dev --strictPort` e abra essa origem. O fluxo de cookies está
+bloqueado no build de produção. Consulte o [guia FE-03](docs/security/FE-03-cookie-auth-integration.md)
+para configurar a API e conferir os limites da integração.
+
+Valide com `yarn test` (Node.js 24 e `node:test`), `yarn lint` e `yarn build`.
+
 ## 🚀 Funcionalidades
 
 - **Catálogo de produtos:** exibição de componentes e equipamentos para PC gamers, como placas de vídeo, processadores, monitores, gabinetes e periféricos.
